@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16233f">
+<meta name="color-scheme" content="light">
+<title>時差帖 — 世界のいまを一冊に</title>
+<meta name="description" content="都市ごとの24時間の帯を並べて、みんなが起きている重なり時間を見つける時差の帖。">
+<style>
+:root{
+  --night:#16233f; --night2:#22335c; --paper:#f6f1e7; --surface:#fffdf7;
+  --ink:#1d2433; --muted:#5b6373; --amber:#e8a33d; --amber-d:#9a6414;
+  --shu:#c8503a; --teal:#2e7d74; --line:rgba(22,35,63,.16);
+  --r-s:8px; --r-m:12px; --r-l:16px;
+  --shadow:0 1px 2px rgba(22,35,63,.08),0 8px 24px rgba(22,35,63,.10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.65;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px 12px;z-index:9}
+header{background:linear-gradient(180deg,var(--night),var(--night2));color:#f3ecd9;padding:28px 20px 22px}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:2rem;margin:0;letter-spacing:.14em}
+h1 .en{display:block;font-family:system-ui,sans-serif;font-size:.72rem;letter-spacing:.32em;color:#c9d2e8;margin-top:4px}
+.lead{margin:10px 0 0;color:#dfe5f2;max-width:44em}
+.rank{margin-top:14px;display:inline-flex;gap:10px;align-items:center;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-size:.9rem}
+.rank b{color:var(--amber)}
+main{padding:20px 0 64px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 12px;letter-spacing:.06em}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.82rem;color:var(--muted);font-weight:700}
+input[type=date],select{font-size:16px;padding:10px;border:1px solid var(--line);border-radius:var(--r-s);background:#fff;min-height:44px}
+.sliderbox{flex:1 1 260px}
+.sliderbox .val{font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{width:100%;height:44px;accent-color:var(--amber-d)}
+button{font:inherit;min-height:44px;padding:9px 16px;border-radius:var(--r-s);border:1px solid var(--line);
+  background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--night2)}
+button.primary{background:var(--night);color:#f3ecd9;border-color:var(--night)}
+button.primary:hover{background:var(--night2)}
+.city{padding:14px 0;border-top:1px solid var(--line)}
+.city:first-of-type{border-top:none}
+.city-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.city-name{font-weight:800;font-size:1.08rem}
+.city-time{font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:800;margin-left:auto}
+.city-meta{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.badge{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid var(--line)}
+.badge.work{background:#fdf0d7;color:var(--amber-d);border-color:#ecd3a0}
+.badge.night{background:var(--night);color:#dfe5f2}
+.badge.day{background:#e2f0ed;color:#1e5a52}
+.remove{min-height:36px;padding:4px 10px;font-size:.85rem;color:var(--shu)}
+.band{position:relative;height:34px;border-radius:var(--r-s);overflow:hidden;margin-top:8px;border:1px solid var(--line)}
+.band .seg{position:absolute;top:0;bottom:0}
+.seg.night{background:#2a3a63}.seg.day{background:#bcd6e8}.seg.work{background:var(--amber)}
+.band .cursor{position:absolute;top:0;bottom:0;width:3px;background:var(--shu);box-shadow:0 0 0 1px #fff}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.74rem;font-variant-numeric:tabular-nums;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:.85rem;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+.overlap{font-size:1rem}
+.overlap .big{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+.overlap ul{margin:8px 0;padding-left:1.2em;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.preset{border:1px dashed var(--line);border-radius:var(--r-m);padding:10px 12px;min-width:200px;flex:1}
+.preset .pname{font-weight:700}
+.preset .pcities{color:var(--muted);font-size:.86rem;margin:2px 0 8px}
+.preset button{min-height:38px;padding:5px 12px;font-size:.9rem;margin-right:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;
+  background:var(--night);color:#f3ecd9;padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);
+  transition:transform .25s ease,opacity .25s ease;max-width:90vw;text-align:center;z-index:20}
+.toast.show{transform:translateX(-50%);opacity:1}
+.note{color:var(--muted);font-size:.88rem}
+footer{color:var(--muted);font-size:.88rem;padding:0 0 40px}
+footer a{color:var(--teal)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media (max-width:560px){h1{font-size:1.6rem}.city-time{font-size:1.15rem}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header>
+  <div class="wrap">
+    <h1>時差帖<span class="en">JISA-CHŌ — WORLD CLOCK LEDGER</span></h1>
+    <p class="lead">都市ごとの24時間を帯で並べる帖。東京の時刻を動かすと、世界中が一緒に動きます。みんなが仕事時間（9時〜18時）に入る「重なり」も探します。</p>
+    <div class="rank" id="rank" aria-live="polite"></div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <section class="panel" aria-labelledby="h-ctrl">
+    <h2 id="h-ctrl">いつの空を見るか</h2>
+    <div class="controls">
+      <div class="field"><label for="date">日付（東京）</label><input type="date" id="date"></div>
+      <div class="field sliderbox">
+        <label for="mins">東京の時刻 <span class="val" id="minsVal"></span></label>
+        <input type="range" id="mins" min="0" max="1425" step="15" aria-describedby="minsVal">
+      </div>
+      <button type="button" id="nowBtn" class="primary">いまに戻す</button>
+    </div>
+    <p class="note">帯は東京の0時から24時まで。朱の線が選んだ時刻、琥珀がその都市の仕事時間（9〜18時）、水色が昼、藍が夜です。夏時間はブラウザの時計情報で自動で効きます。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-cities">
+    <h2 id="h-cities">都市の帯</h2>
+    <div id="cities"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:#e8a33d"></i>仕事時間 9〜18時</span>
+      <span><i style="background:#bcd6e8"></i>昼 6〜9時・18〜22時</span>
+      <span><i style="background:#2a3a63"></i>夜 22〜6時</span>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <div class="field"><label for="addSel">都市を足す</label><select id="addSel"></select></div>
+      <button type="button" id="addBtn">足す</button>
+      <button type="button" id="copyBtn">この時刻をコピー</button>
+    </div>
+  </section>
+
+  <section class="panel overlap" aria-labelledby="h-overlap">
+    <h2 id="h-overlap">重なりの時間</h2>
+    <div id="overlap"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-preset">
+    <h2 id="h-preset">組み合わせの棚</h2>
+    <p class="note">よく見る都市の組み合わせを3つまで保存できます。保存すると位が上がります。</p>
+    <div class="presets" id="presets"></div>
+  </section>
+</main>
+<footer class="wrap">
+  <p><a href="https://studysaltmuse.github.io/">Museの工房</a> の作品。記録はこのブラウザにだけ保存されます。</p>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/*CORE-START*/
+const CITIES=[
+ {id:"tokyo",name:"東京",tz:"Asia/Tokyo"},
+ {id:"seoul",name:"ソウル",tz:"Asia/Seoul"},
+ {id:"taipei",name:"台北",tz:"Asia/Taipei"},
+ {id:"shanghai",name:"上海",tz:"Asia/Shanghai"},
+ {id:"singapore",name:"シンガポール",tz:"Asia/Singapore"},
+ {id:"bangkok",name:"バンコク",tz:"Asia/Bangkok"},
+ {id:"delhi",name:"デリー",tz:"Asia/Kolkata"},
+ {id:"dubai",name:"ドバイ",tz:"Asia/Dubai"},
+ {id:"moscow",name:"モスクワ",tz:"Europe/Moscow"},
+ {id:"berlin",name:"ベルリン",tz:"Europe/Berlin"},
+ {id:"london",name:"ロンドン",tz:"Europe/London"},
+ {id:"newyork",name:"ニューヨーク",tz:"America/New_York"},
+ {id:"chicago",name:"シカゴ",tz:"America/Chicago"},
+ {id:"denver",name:"デンバー",tz:"America/Denver"},
+ {id:"losangeles",name:"ロサンゼルス",tz:"America/Los_Angeles"},
+ {id:"honolulu",name:"ホノルル",tz:"Pacific/Honolulu"},
+ {id:"sydney",name:"シドニー",tz:"Australia/Sydney"},
+ {id:"auckland",name:"オークランド",tz:"Pacific/Auckland"}
+];
+const cityById=id=>CITIES.find(c=>c.id===id)||null;
+function instantFor(dateStr,minsTokyo){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr||"");
+  if(!m)return null;
+  const mins=Math.max(0,Math.min(1439,Math.floor(Number(minsTokyo)||0)));
+  return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],0,mins-540));
+}
+const fmtCache={};
+function partsIn(tz,date){
+  if(!fmtCache[tz])fmtCache[tz]=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour12:false,
+    year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short"});
+  const p={};for(const x of fmtCache[tz].formatToParts(date))p[x.type]=x.value;
+  let hour=+p.hour%24;
+  return {year:+p.year,month:+p.month,day:+p.day,hour,minute:+p.minute,weekday:p.weekday,
+    mins:hour*60+(+p.minute)};
+}
+function offsetMins(tz,date){
+  const p=partsIn(tz,date);
+  const asUTC=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute);
+  return Math.round((asUTC-date.getTime())/60000);
+}
+function offsetLabel(mins){
+  const sign=mins<0?"−":"+";const a=Math.abs(mins);
+  const h=Math.floor(a/60),m=a%60;
+  return "UTC"+sign+h+(m?":"+String(m).padStart(2,"0"):"");
+}
+const phaseOf=mins=>{const h=mins/60;return h>=9&&h<18?"work":(h>=6&&h<22?"day":"night");};
+function scanOverlap(dateStr,ids){
+  const slots=[];
+  for(let mins=0;mins<1440;mins+=30){
+    const inst=instantFor(dateStr,mins);
+    const states=ids.map(id=>phaseOf(partsIn(cityById(id).tz,inst).mins));
+    slots.push({mins,work:states.filter(s=>s==="work").length,total:ids.length});
+  }
+  const best=Math.max(...slots.map(s=>s.work));
+  const windows=[];let cur=null;
+  for(const s of slots){
+    if(s.work===best){if(!cur)cur={from:s.mins,to:s.mins+30};else cur.to=s.mins+30;}
+    else if(cur){windows.push(cur);cur=null;}
+  }
+  if(cur)windows.push(cur);
+  return {best,total:ids.length,windows};
+}
+const RANKS=[[0,"時差見習い"],[4,"旅の記録係"],[8,"世界時計の番人"],[13,"経度の案内人"],[19,"時差帖の主"]];
+function rankFor(points){let r=RANKS[0][1];for(const[t,n]of RANKS)if(points>=t)r=n;return r;}
+function sanitize(raw){
+  const d={ids:["tokyo","london","newyork","sydney"],seen:[],copies:0,presets:[null,null,null]};
+  if(!raw||typeof raw!=="object")return d;
+  if(Array.isArray(raw.ids)){
+    const ids=[...new Set(raw.ids.filter(id=>cityById(id)))].slice(0,10);
+    if(ids.length)d.ids=ids;
+  }
+  if(Array.isArray(raw.seen))d.seen=[...new Set(raw.seen.filter(id=>cityById(id)))];
+  if(Number.isFinite(raw.copies))d.copies=Math.max(0,Math.min(9999,Math.floor(raw.copies)));
+  if(Array.isArray(raw.presets))d.presets=[0,1,2].map(i=>{
+    const p=raw.presets[i];
+    if(!p||typeof p!=="object"||!Array.isArray(p.ids))return null;
+    const ids=[...new Set(p.ids.filter(id=>cityById(id)))].slice(0,10);
+    return ids.length?{ids}:null;
+  });
+  return d;
+}
+/*CORE-END*/
+
+const KEY="jisa-cho-v1";
+let state=sanitize(null);
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){/*壊れた保存は初期値*/}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
+  catch(e){toast("保存できませんでした。ブラウザの保存領域を確認してください");return false;}
+}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const hhmm=mins=>pad(Math.floor(mins/60)%24)+":"+pad(mins%60);
+let toastTimer=0;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+
+function todayTokyo(){
+  const p=partsIn("Asia/Tokyo",new Date());
+  return {date:p.year+"-"+pad(p.month)+"-"+pad(p.day),mins:p.mins};
+}
+function setNow(){
+  const t=todayTokyo();
+  $("date").value=t.date;
+  $("mins").value=Math.floor(t.mins/15)*15;
+  render();
+}
+function bandSegments(tz,dateStr){
+  // 東京0時から30分刻みで相を調べ、同相を束ねる
+  const segs=[];let cur=null;
+  for(let mins=0;mins<1440;mins+=30){
+    const ph=phaseOf(partsIn(tz,instantFor(dateStr,mins)).mins);
+    if(cur&&cur.ph===ph)cur.to=mins+30;
+    else{cur={ph,from:mins,to:mins+30};segs.push(cur);}
+  }
+  return segs;
+}
+function render(){
+  const dateStr=$("date").value||todayTokyo().date;
+  const mins=+$("mins").value;
+  $("minsVal").textContent=hhmm(mins);
+  const inst=instantFor(dateStr,mins);
+  const box=$("cities");box.textContent="";
+  for(const id of state.ids){
+    const c=cityById(id),p=partsIn(c.tz,inst),ph=phaseOf(p.mins);
+    const div=document.createElement("div");div.className="city";
+    const head=document.createElement("div");head.className="city-head";
+    const nm=document.createElement("span");nm.className="city-name";nm.textContent=c.name;
+    const badge=document.createElement("span");badge.className="badge "+ph;
+    badge.textContent=ph==="work"?"仕事時間":ph==="day"?"昼":"夜";
+    const meta=document.createElement("span");meta.className="city-meta";
+    const wd={Sun:"日",Mon:"月",Tue:"火",Wed:"水",Thu:"木",Fri:"金",Sat:"土"}[p.weekday]||"";
+    meta.textContent=p.month+"/"+p.day+"（"+wd+"）・"+offsetLabel(offsetMins(c.tz,inst));
+    const tm=document.createElement("span");tm.className="city-time";tm.textContent=hhmm(p.mins);
+    head.append(nm,badge,meta,tm);
+    if(state.ids.length>1){
+      const rm=document.createElement("button");rm.type="button";rm.className="remove";
+      rm.textContent="外す";rm.setAttribute("aria-label",c.name+"を外す");
+      rm.addEventListener("click",()=>{state.ids=state.ids.filter(x=>x!==id);save();render();});
+      head.append(rm);
+    }
+    const band=document.createElement("div");band.className="band";
+    band.setAttribute("role","img");
+    band.setAttribute("aria-label",c.name+"の24時間の帯。現在"+hhmm(p.mins)+"、"+badge.textContent);
+    for(const s of bandSegments(c.tz,dateStr)){
+      const seg=document.createElement("div");seg.className="seg "+s.ph;
+      seg.style.left=(s.from/1440*100)+"%";seg.style.width=((s.to-s.from)/1440*100)+"%";
+      band.append(seg);
+    }
+    const cur=document.createElement("div");cur.className="cursor";
+    cur.style.left="calc("+(mins/1440*100)+"% - 1px)";
+    band.append(cur);
+    const scale=document.createElement("div");scale.className="scale";scale.setAttribute("aria-hidden","true");
+    for(const h of[0,6,12,18,24]){const s=document.createElement("span");s.textContent=h+"時";scale.append(s);}
+    div.append(head,band,scale);
+    box.append(div);
+  }
+  // 追加セレクト
+  const sel=$("addSel");sel.textContent="";
+  for(const c of CITIES)if(!state.ids.includes(c.id)){
+    const o=document.createElement("option");o.value=c.id;o.textContent=c.name;sel.append(o);
+  }
+  $("addBtn").disabled=!sel.options.length||state.ids.length>=10;
+  // 重なり
+  const ov=scanOverlap(dateStr,state.ids);
+  const ob=$("overlap");ob.textContent="";
+  const big=document.createElement("p");big.style.margin="0";
+  if(ov.best===ov.total){
+    big.innerHTML="全"+ov.total+"都市が仕事時間に入るのは、東京時間で ";
+    const b=document.createElement("span");b.className="big";
+    b.textContent=ov.windows.map(w=>hhmm(w.from)+"〜"+hhmm(w.to%1440)).join("、");
+    big.append(b);
+  }else{
+    big.innerHTML="全都市が同時に仕事時間に入る時刻はありません。いちばん重なるのは"+ov.total+"都市中"+ov.best+"都市で、東京時間 ";
+    const b=document.createElement("span");b.className="big";
+    b.textContent=ov.windows.slice(0,3).map(w=>hhmm(w.from)+"〜"+hhmm(w.to%1440)).join("、");
+    big.append(b);
+  }
+  ob.append(big);
+  const ul=document.createElement("ul");
+  for(const w of ov.windows.slice(0,3)){
+    const li=document.createElement("li");
+    li.textContent="東京 "+hhmm(w.from)+" 開始 → "+state.ids.map(id=>{
+      const c=cityById(id);return c.name+" "+hhmm(partsIn(c.tz,instantFor(dateStr,w.from)).mins);
+    }).join(" / ");
+    ul.append(li);
+  }
+  ob.append(ul);
+  // 棚
+  const pb=$("presets");pb.textContent="";
+  state.presets.forEach((p,i)=>{
+    const d=document.createElement("div");d.className="preset";
+    const name=document.createElement("div");name.className="pname";name.textContent="棚 "+(i+1);
+    const cities=document.createElement("div");cities.className="pcities";
+    cities.textContent=p?p.ids.map(id=>cityById(id).name).join("・"):"まだ空です";
+    d.append(name,cities);
+    const saveBtn=document.createElement("button");saveBtn.type="button";
+    saveBtn.textContent=p?"今の組み合わせで上書き":"今の組み合わせを保存";
+    saveBtn.addEventListener("click",()=>{
+      state.presets[i]={ids:[...state.ids]};
+      if(save())toast("棚 "+(i+1)+" に保存しました");render();
+    });
+    d.append(saveBtn);
+    if(p){
+      const loadBtn=document.createElement("button");loadBtn.type="button";loadBtn.textContent="開く";
+      loadBtn.addEventListener("click",()=>{state.ids=[...p.ids];markSeen();save();render();});
+      d.append(loadBtn);
+    }
+    pb.append(d);
+  });
+  // 位
+  const points=state.seen.length+state.presets.filter(Boolean).length*2+Math.min(5,state.copies);
+  $("rank").innerHTML="位 <b></b> ・ 見た都市 "+state.seen.length+"/"+CITIES.length+" ・ コピー "+state.copies+"回";
+  $("rank").querySelector("b").textContent=rankFor(points);
+}
+function markSeen(){
+  for(const id of state.ids)if(!state.seen.includes(id))state.seen.push(id);
+}
+$("mins").addEventListener("input",render);
+$("date").addEventListener("change",render);
+$("nowBtn").addEventListener("click",setNow);
+$("addBtn").addEventListener("click",()=>{
+  const id=$("addSel").value;
+  if(!id||state.ids.includes(id))return;
+  state.ids.push(id);markSeen();save();render();
+  toast(cityById(id).name+"を足しました");
+});
+$("copyBtn").addEventListener("click",async()=>{
+  const dateStr=$("date").value,mins=+$("mins").value,inst=instantFor(dateStr,mins);
+  const text=dateStr+" 東京"+hhmm(mins)+" 時点: "+state.ids.map(id=>{
+    const c=cityById(id),p=partsIn(c.tz,inst);
+    return c.name+" "+p.month+"/"+p.day+" "+hhmm(p.mins);
+  }).join(" / ");
+  try{
+    await navigator.clipboard.writeText(text);
+    state.copies++;save();render();toast("コピーしました");
+  }catch(e){toast("コピーできませんでした。ブラウザの許可を確認してください");}
+});
+markSeen();save();
+setNow();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
