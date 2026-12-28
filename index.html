@@ -55,10 +55,12 @@ button.primary:hover{background:var(--night2)}
 .badge.work{background:#fdf0d7;color:var(--amber-d);border-color:#ecd3a0}
 .badge.night{background:var(--night);color:#dfe5f2}
 .badge.day{background:#e2f0ed;color:#1e5a52}
+.badge.weekend{background:#efe7f5;color:#5b3a7a;border-color:#d5c2e8}
 .remove{min-height:36px;padding:4px 10px;font-size:.85rem;color:var(--shu)}
 .band{position:relative;height:34px;border-radius:var(--r-s);overflow:hidden;margin-top:8px;border:1px solid var(--line)}
 .band .seg{position:absolute;top:0;bottom:0}
 .seg.night{background:#2a3a63}.seg.day{background:#bcd6e8}.seg.work{background:var(--amber)}
+.seg.weekend{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 4px,transparent 4px 9px)}
 .band .cursor{position:absolute;top:0;bottom:0;width:3px;background:var(--shu);box-shadow:0 0 0 1px #fff}
 .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.74rem;font-variant-numeric:tabular-nums;margin-top:2px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:.85rem;margin-top:10px}
@@ -66,6 +68,8 @@ button.primary:hover{background:var(--night2)}
 .overlap{font-size:1rem}
 .overlap .big{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
 .overlap ul{margin:8px 0;padding-left:1.2em;font-variant-numeric:tabular-nums}
+.overlap li{margin:6px 0}
+.jump{min-height:38px;padding:4px 12px;font-size:.88rem;margin-left:10px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .preset{border:1px dashed var(--line);border-radius:var(--r-m);padding:10px 12px;min-width:200px;flex:1}
@@ -88,7 +92,7 @@ footer a{color:var(--teal)}
 <header>
   <div class="wrap">
     <h1>時差帖<span class="en">JISA-CHŌ — WORLD CLOCK LEDGER</span></h1>
-    <p class="lead">都市ごとの24時間を帯で並べる帖。東京の時刻を動かすと、世界中が一緒に動きます。みんなが仕事時間（9時〜18時）に入る「重なり」も探します。</p>
+    <p class="lead">都市ごとの24時間を帯で並べる帖。東京の時刻を動かすと、世界中が一緒に動きます。みんなが平日の仕事時間（9時〜18時）に入る「重なり」も探します。</p>
     <div class="rank" id="rank" aria-live="polite"></div>
   </div>
 </header>
@@ -103,7 +107,7 @@ footer a{color:var(--teal)}
       </div>
       <button type="button" id="nowBtn" class="primary">いまに戻す</button>
     </div>
-    <p class="note">帯は東京の0時から24時まで。朱の線が選んだ時刻、琥珀がその都市の仕事時間（9〜18時）、水色が昼、藍が夜です。夏時間はブラウザの時計情報で自動で効きます。</p>
+    <p class="note">帯は東京の0時から24時まで。朱の線が選んだ時刻、琥珀がその都市の仕事時間（9〜18時）、水色が昼、藍が夜、斜線がその都市の土日です。重なりは平日の仕事時間だけで数えます。夏時間はブラウザの時計情報で自動で効きます。</p>
   </section>
 
   <section class="panel" aria-labelledby="h-cities">
@@ -113,6 +117,7 @@ footer a{color:var(--teal)}
       <span><i style="background:#e8a33d"></i>仕事時間 9〜18時</span>
       <span><i style="background:#bcd6e8"></i>昼 6〜9時・18〜22時</span>
       <span><i style="background:#2a3a63"></i>夜 22〜6時</span>
+      <span><i style="background:repeating-linear-gradient(45deg,#fff 0 3px,#cbb8e0 3px 6px)"></i>斜線は土日</span>
     </div>
     <div class="row" style="margin-top:16px">
       <div class="field"><label for="addSel">都市を足す</label><select id="addSel"></select></div>
@@ -187,12 +192,14 @@ function offsetLabel(mins){
   return "UTC"+sign+h+(m?":"+String(m).padStart(2,"0"):"");
 }
 const phaseOf=mins=>{const h=mins/60;return h>=9&&h<18?"work":(h>=6&&h<22?"day":"night");};
+const isWeekend=weekday=>weekday==="Sat"||weekday==="Sun";
 function scanOverlap(dateStr,ids){
   const slots=[];
   for(let mins=0;mins<1440;mins+=30){
     const inst=instantFor(dateStr,mins);
-    const states=ids.map(id=>phaseOf(partsIn(cityById(id).tz,inst).mins));
-    slots.push({mins,work:states.filter(s=>s==="work").length,total:ids.length});
+    const states=ids.map(id=>{const p=partsIn(cityById(id).tz,inst);
+      return phaseOf(p.mins)==="work"&&!isWeekend(p.weekday);});
+    slots.push({mins,work:states.filter(Boolean).length,total:ids.length});
   }
   const best=Math.max(...slots.map(s=>s.work));
   const windows=[];let cur=null;
@@ -252,9 +259,10 @@ function bandSegments(tz,dateStr){
   // 東京0時から30分刻みで相を調べ、同相を束ねる
   const segs=[];let cur=null;
   for(let mins=0;mins<1440;mins+=30){
-    const ph=phaseOf(partsIn(tz,instantFor(dateStr,mins)).mins);
-    if(cur&&cur.ph===ph)cur.to=mins+30;
-    else{cur={ph,from:mins,to:mins+30};segs.push(cur);}
+    const p=partsIn(tz,instantFor(dateStr,mins));
+    const ph=phaseOf(p.mins),we=isWeekend(p.weekday);
+    if(cur&&cur.ph===ph&&cur.we===we)cur.to=mins+30;
+    else{cur={ph,we,from:mins,to:mins+30};segs.push(cur);}
   }
   return segs;
 }
@@ -269,8 +277,9 @@ function render(){
     const div=document.createElement("div");div.className="city";
     const head=document.createElement("div");head.className="city-head";
     const nm=document.createElement("span");nm.className="city-name";nm.textContent=c.name;
-    const badge=document.createElement("span");badge.className="badge "+ph;
-    badge.textContent=ph==="work"?"仕事時間":ph==="day"?"昼":"夜";
+    const we=isWeekend(p.weekday);
+    const badge=document.createElement("span");badge.className="badge "+(we?"weekend":ph);
+    badge.textContent=(we?"週末・":"")+(ph==="work"?"仕事時間":ph==="day"?"昼":"夜");
     const meta=document.createElement("span");meta.className="city-meta";
     const wd={Sun:"日",Mon:"月",Tue:"火",Wed:"水",Thu:"木",Fri:"金",Sat:"土"}[p.weekday]||"";
     meta.textContent=p.month+"/"+p.day+"（"+wd+"）・"+offsetLabel(offsetMins(c.tz,inst));
@@ -286,7 +295,7 @@ function render(){
     band.setAttribute("role","img");
     band.setAttribute("aria-label",c.name+"の24時間の帯。現在"+hhmm(p.mins)+"、"+badge.textContent);
     for(const s of bandSegments(c.tz,dateStr)){
-      const seg=document.createElement("div");seg.className="seg "+s.ph;
+      const seg=document.createElement("div");seg.className="seg "+s.ph+(s.we?" weekend":"");
       seg.style.left=(s.from/1440*100)+"%";seg.style.width=((s.to-s.from)/1440*100)+"%";
       band.append(seg);
     }
@@ -308,24 +317,34 @@ function render(){
   const ov=scanOverlap(dateStr,state.ids);
   const ob=$("overlap");ob.textContent="";
   const big=document.createElement("p");big.style.margin="0";
-  if(ov.best===ov.total){
-    big.innerHTML="全"+ov.total+"都市が仕事時間に入るのは、東京時間で ";
+  if(ov.best===0){
+    big.textContent="この日は、どの都市も平日の仕事時間に入りません（土日に当たっています）。日付を平日に動かしてみてください。";
+  }else if(ov.best===ov.total){
+    big.innerHTML="全"+ov.total+"都市が平日の仕事時間に入るのは、東京時間で ";
     const b=document.createElement("span");b.className="big";
     b.textContent=ov.windows.map(w=>hhmm(w.from)+"〜"+hhmm(w.to%1440)).join("、");
     big.append(b);
   }else{
-    big.innerHTML="全都市が同時に仕事時間に入る時刻はありません。いちばん重なるのは"+ov.total+"都市中"+ov.best+"都市で、東京時間 ";
+    big.innerHTML="全都市が同時に平日の仕事時間に入る時刻はありません。いちばん重なるのは"+ov.total+"都市中"+ov.best+"都市で、東京時間 ";
     const b=document.createElement("span");b.className="big";
     b.textContent=ov.windows.slice(0,3).map(w=>hhmm(w.from)+"〜"+hhmm(w.to%1440)).join("、");
     big.append(b);
   }
   ob.append(big);
   const ul=document.createElement("ul");
-  for(const w of ov.windows.slice(0,3)){
+  if(ov.best>0)for(const w of ov.windows.slice(0,3)){
     const li=document.createElement("li");
-    li.textContent="東京 "+hhmm(w.from)+" 開始 → "+state.ids.map(id=>{
-      const c=cityById(id);return c.name+" "+hhmm(partsIn(c.tz,instantFor(dateStr,w.from)).mins);
+    const span=document.createElement("span");
+    span.textContent="東京 "+hhmm(w.from)+" 開始 → "+state.ids.map(id=>{
+      const c=cityById(id),p=partsIn(c.tz,instantFor(dateStr,w.from));
+      const wd={Sun:"日",Mon:"月",Tue:"火",Wed:"水",Thu:"木",Fri:"金",Sat:"土"}[p.weekday]||"";
+      return c.name+" "+p.month+"/"+p.day+"（"+wd+"）"+hhmm(p.mins);
     }).join(" / ");
+    const jump=document.createElement("button");jump.type="button";jump.className="jump";
+    jump.textContent="この時刻に合わせる";
+    jump.setAttribute("aria-label","東京"+hhmm(w.from)+"に合わせる");
+    jump.addEventListener("click",()=>{$("mins").value=w.from;render();toast("東京 "+hhmm(w.from)+" に合わせました");});
+    li.append(span,jump);
     ul.append(li);
   }
   ob.append(ul);
@@ -372,7 +391,8 @@ $("copyBtn").addEventListener("click",async()=>{
   const dateStr=$("date").value,mins=+$("mins").value,inst=instantFor(dateStr,mins);
   const text=dateStr+" 東京"+hhmm(mins)+" 時点: "+state.ids.map(id=>{
     const c=cityById(id),p=partsIn(c.tz,inst);
-    return c.name+" "+p.month+"/"+p.day+" "+hhmm(p.mins);
+    const wd={Sun:"日",Mon:"月",Tue:"火",Wed:"水",Thu:"木",Fri:"金",Sat:"土"}[p.weekday]||"";
+    return c.name+" "+p.month+"/"+p.day+"（"+wd+"）"+hhmm(p.mins);
   }).join(" / ");
   try{
     await navigator.clipboard.writeText(text);
